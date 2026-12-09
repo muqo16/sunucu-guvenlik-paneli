@@ -1,0 +1,10 @@
+# Kendi SSH anahtarlarınızın parmak izleri (SHA256:...), her satıra bir tane.
+# Bu anahtarlarla yapılan girişler, IP'niz değişse bile (ev interneti gibi dinamik IP) saldırı değil,
+# "yeni IP, bilinen anahtar" olarak ayrıca gösterilir.
+# Kullanmak için bu dosyayı "bilinen-anahtar.txt" olarak kopyalayıp düzenleyin.
+#
+# Parmak izini öğrenmek için kendi bilgisayarınızda:   ssh-keygen -lf ~/.ssh/id_ed25519.pub
+# Sunucuda yetkili anahtarlar için:                    ssh-keygen -lf ~/.ssh/authorized_keys
+#
+# Örnek (gerçek bir anahtar değildir):
+# SHA256:ORNEKPARMAKIZIORNEKPARMAKIZIORNEKPARMAKIZI0

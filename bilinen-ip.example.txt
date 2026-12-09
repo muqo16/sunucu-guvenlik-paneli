@@ -1,0 +1,9 @@
+# Bilinen IP adresleri: her satıra bir IP. Bu listedeki IP'lerden gelen girişler "bilinen" sayılır
+# ve asla engellenmez. Kullanmak için bu dosyayı "bilinen-ip.txt" olarak kopyalayıp düzenleyin.
+#
+# Not: Sunucuya şu an bağlandığınız IP otomatik olarak bilinen sayılır; buraya yalnızca
+# başka yerlerden (ofis, ev, VPN) bağlandığınız IP'leri ekleyin.
+#
+# Örnek (belgeleme için ayrılmış adresler, gerçek IP değildir):
+# 198.51.100.7
+# 203.0.113.25

@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.pyc
+
+# Taramalardan çıkan, sunucunuza ait hassas veriler: ASLA depoya eklenmemeli
+raporlar/
+rapor-*.html
+bilinmeyen-girisler*.txt
+bilinmeyen-girisler*.md
+
+# Kendi yapılandırmanız (örnek dosyalar *.example.txt depoda kalır)
+bilinen-ip.txt
+bilinen-anahtar.txt
+
+# Anahtar ve gizli bilgi dosyaları
+*.pem
+*.key
+id_rsa*
+id_ed25519*
+id_ecdsa*
+.env

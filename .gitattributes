@@ -1,0 +1,7 @@
+# Satir sonlari: Linux betikleri LF, Windows betikleri CRLF olmali
+* text=auto
+*.sh text eol=lf
+*.py text eol=lf
+*.md text eol=lf
+*.bat text eol=crlf
+*.png binary
