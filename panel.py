@@ -570,13 +570,14 @@ def disa_aktar_metni(veri: dict, bicim: str) -> str:
     yeni_ip = [g for g, s in siniflar if s == "yeni_ip"]
     root = [g for g in taninmayan if g["kullanici"] == "root"]
     alanlar = ["zaman", "kullanici", "ip", "port", "yontem", "anahtar"]
+    kaynak = veri.get("auth_kaynak", "auth.log")
     if bicim == "md":
         def tablo_md(kayitlar):
             s = ["| Zaman | Kullanıcı | IP | Port | Yöntem | Anahtar parmak izi |", "|---|---|---|---|---|---|"]
             s += ["| " + " | ".join(_hucre(g[a]) for a in alanlar) + " |" for g in kayitlar]
             return s if kayitlar else ["Kayıt yok."]
         satirlar = [f"# Bilinmeyen IP girişleri - {veri['host']}", "",
-                    f"- Oluşturma: {veri['zaman']} (son {veri['gun']} gün, auth.log)",
+                    f"- Oluşturma: {veri['zaman']} (son {veri['gun']} gün, {kaynak})",
                     f"- Bilinen IP listesi: {', '.join(sorted(bilinen)) or '-'}",
                     f"- Bilinen anahtar sayısı: {len(bilinen_anahtar)}", "",
                     f"## 1. IP ve anahtarı tanınmayan root girişi ({len(root)} kayıt)", ""] + tablo_md(root) + [
@@ -587,7 +588,7 @@ def disa_aktar_metni(veri: dict, bicim: str) -> str:
                     ""] + tablo_md(yeni_ip)
     else:
         satirlar = [f"BILINMEYEN IP GIRISLERI - {veri['host']}",
-                    f"Olusturma: {veri['zaman']} | Kapsam: son {veri['gun']} gun (auth.log)", "",
+                    f"Olusturma: {veri['zaman']} | Kapsam: son {veri['gun']} gun ({kaynak})", "",
                     f"1) IP VE ANAHTARI TANINMAYAN ROOT GIRISI ({len(root)} kayit)"]
         satirlar += [" | ".join(_hucre(g[a]) for a in alanlar) for g in root] or ["Yok"]
         satirlar += ["", f"2) IP VE ANAHTARI TANINMAYAN TUM BASARILI GIRISLER ({len(taninmayan)} kayit)"]

@@ -17,12 +17,44 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 BILINEN_IP_DOSYASI = os.path.join(HERE, "bilinen-ip.txt")
 
 # ---- Uzak tarafta çalışacak SADECE OKUMA komutları ----------------------------
-REMOTE_SCRIPT = r"""
+AUTH_OKU_BETIK = r"""
+_auth_dir="${AUTH_LOG_DIR:-/var/log}"
+_auth_kaynak=""
+_auth_gz=$(ls -1 "$_auth_dir"/auth.log.*.gz 2>/dev/null | sort -Vr)
+echo '#BEGIN AUTH'
+{
+  if [ -n "$_auth_gz" ]; then
+    while IFS= read -r _f; do
+      [ -f "$_f" ] && gzip -dc "$_f" 2>/dev/null
+    done <<< "$_auth_gz"
+  fi
+  for _f in "$_auth_dir"/auth.log.1 "$_auth_dir"/auth.log; do
+    [ -f "$_f" ] && cat "$_f" 2>/dev/null
+  done
+} | grep -a sshd | tail -n 300000
+if [ "${PIPESTATUS[1]}" -eq 0 ]; then
+  if [ -n "$_auth_gz" ]; then
+    _auth_kaynak="auth.log + arşiv"
+  else
+    _auth_kaynak="auth.log"
+  fi
+elif command -v journalctl >/dev/null 2>&1; then
+  journalctl -u ssh -u sshd --no-pager -o short-iso --since "31 days ago" 2>/dev/null | grep -a sshd | tail -n 300000
+  if [ "${PIPESTATUS[1]}" -eq 0 ]; then
+    _auth_kaynak="journald"
+  fi
+fi
+echo '#END AUTH'
+echo '#BEGIN AUTH_KAYNAK'; echo "$_auth_kaynak"; echo '#END AUTH_KAYNAK'
+""".strip()
+
+REMOTE_SCRIPT = (
+    r"""
 echo '#BEGIN NOW'; date '+%Y-%m-%d %H:%M:%S'; echo '#END NOW'
 echo '#BEGIN ISTEMCI'; echo "${SSH_CLIENT%% *}"; echo '#END ISTEMCI'
-echo '#BEGIN AUTH'
-cat /var/log/auth.log.1 /var/log/auth.log 2>/dev/null | tail -n 300000 | grep -a sshd
-echo '#END AUTH'
+"""
+    + AUTH_OKU_BETIK
+    + r"""
 echo '#BEGIN WHO'; who -a 2>/dev/null; echo '#END WHO'
 echo '#BEGIN LAST'; last -n 40 -F 2>/dev/null | grep -v '^reboot' | head -40; echo '#END LAST'
 echo '#BEGIN ESTAB'; ss -tnpH state established 2>/dev/null; echo '#END ESTAB'
@@ -51,6 +83,7 @@ find /root /var/www /etc/nginx /etc/cron.d -xdev -type f -newermt '-7 days' 2>/d
 echo '#END CHANGED'
 echo '#BEGIN HOST'; uptime; df -h / | tail -1; echo '#END HOST'
 """
+)
 
 
 def betik_baytlari() -> bytes:
@@ -163,7 +196,7 @@ def giris_sinifi(giris: dict, bilinen_ip: set, bilinen_anahtar: set) -> str:
 
 
 RE_ACCEPT = re.compile(
-    r"sshd\[\d+\]: Accepted (\S+) for (\S+) from (\S+) port (\d+) ssh2(?:: (\S+ \S+))?"
+    r"sshd(?:-session)?\[\d+\]: Accepted (\S+) for (\S+) from (\S+) port (\d+) ssh2(?:: (\S+ \S+))?"
 )
 RE_FAIL = re.compile(r"Failed (\S+) for (invalid user )?(\S+) from (\S+) port")
 RE_INVALID = re.compile(r"Invalid user (\S*) from (\S+)")
@@ -283,6 +316,7 @@ def veri_hazirla(ham: str, host: str, gun: int, bilinen: set) -> dict:
         simdi = dt.datetime.now()
     giris, basarisiz, gecersiz, kullanici_denemeleri, en_eski = auth_analizi(b.get("AUTH", ""), gun, simdi)
     kapsam_eksik = en_eski is None or en_eski > simdi - dt.timedelta(days=gun)
+    auth_kaynak = b["AUTH_KAYNAK"].strip() or "okunamadı" if "AUTH_KAYNAK" in b else "auth.log"
     # Sunucuya şu an bağlandığınız IP sizindir; ilk kullanımda yanlış alarm çıkmasın diye otomatik "bilinen" sayılır.
     istemci = b.get("ISTEMCI", "").strip()
     bilinen = set(bilinen)
@@ -295,6 +329,7 @@ def veri_hazirla(ham: str, host: str, gun: int, bilinen: set) -> dict:
         "zaman": simdi.strftime("%Y-%m-%d %H:%M"),
         "host": host,
         "gun": gun,
+        "auth_kaynak": auth_kaynak,
         "log_baslangic": en_eski.strftime("%Y-%m-%d %H:%M") if en_eski else "",
         "kapsam_eksik": kapsam_eksik,
         "giris": giris,
@@ -597,7 +632,7 @@ def html_uret(veri: dict) -> str:
   <main>
     <div class="ust-kart" id="ust">
       <h1>Sunucu güvenlik raporu</h1>
-      <div class="ust">Sunucu: {e(veri['host'])} &middot; Oluşturma: {e(veri['zaman'])} &middot; Kapsam: son {veri['gun']} gün (auth.log)</div>
+      <div class="ust">Sunucu: {e(veri['host'])} &middot; Oluşturma: {e(veri['zaman'])} &middot; Kapsam: son {veri['gun']} gün ({e(veri.get('auth_kaynak', 'auth.log'))})</div>
       {kapsam_notu}
       <div>{''.join(rozet)}</div>
       {kutular}

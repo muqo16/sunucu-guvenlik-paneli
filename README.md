@@ -74,7 +74,7 @@ Ek olarak, **ev interneti gibi dinamik IP'lerde** sürekli yanlış alarm almama
 
 - Bilgisayarınızda **Python 3.9+** (Windows, Linux veya macOS; Python 3.14 ile test edilmiştir)
 - İzlemek istediğiniz **Linux sunucuya SSH erişimi** (anahtar veya parola) ve `root` ya da güvenlik duvarını/logları okuyabilen bir hesap
-- Sunucuda: `ufw` (+ `iptables`), `/var/log/auth.log` (Debian/Ubuntu düzeni). Ayrıntılar için [Sınırlamalar](#sınırlamalar).
+- Sunucuda: `ufw` (+ `iptables`), `/var/log/auth.log` (veya `journald` / `journalctl`). Ayrıntılar için [Sınırlamalar](#sınırlamalar).
 
 ```bash
 git clone https://github.com/muqo16/sunucu-guvenlik-paneli.git
@@ -141,7 +141,7 @@ Parmak izinizi öğrenmek için: `ssh-keygen -lf ~/.ssh/id_ed25519.pub`
 
 | Amaç | Komut |
 |---|---|
-| SSH girişleri | `/var/log/auth.log` ve `auth.log.1` içindeki `sshd` satırları |
+| SSH girişleri | `/var/log/auth.log`, `auth.log.1`, `auth.log.*.gz` (yoksa `journalctl -u ssh -u sshd`) içindeki `sshd` satırları |
 | Sunucu saati, bağlandığınız IP | `date`, `$SSH_CLIENT` |
 | Oturumlar | `who -a`, `last` |
 | Bağlantılar ve portlar | `ss -tn state established`, `ss -ltn` |
@@ -167,7 +167,7 @@ Parmak izinizi öğrenmek için: `ssh-keygen -lf ~/.ssh/id_ed25519.pub`
 
 ## Sınırlamalar
 
-- **Debian/Ubuntu düzeni:** Girişler `/var/log/auth.log` içinden okunur. RHEL/CentOS gibi dağıtımlarda dosya `/var/log/secure` olduğundan giriş bölümü boş kalır. `journald`'a yazan sistemler için de uyarlama gerekir.
+- **Log kaynakları:** Girişler önce `/var/log/auth.log`, `auth.log.1` ve sıkıştırılmış `auth.log.*.gz` arşivlerinden okunur. `rsyslog` kurulu olmayan minimal sistemlerde bu dosyalar yoksa `journalctl -u ssh -u sshd` çıktısına otomatik geçilir. RHEL/CentOS gibi yalnızca `/var/log/secure` kullanan ve `journald` kapalı sistemlerde giriş bölümü boş kalır.
 - **`ufw` + `iptables` gerekir.** `nftables`'a doğrudan yazılmış veya `firewalld` kullanan sistemlerde engelleme çalışmaz.
 - **Yetki:** Güvenlik duvarını ve logları okumak/değiştirmek için genellikle `root` gerekir.
 - **Sınıflandırma sezgiseldir.** "Bilinen anahtar" bir anahtarın çalınmadığı anlamına gelmez; anahtar sızdıysa saldırgan da "bilinen anahtar" olarak görünür. Şüphe varsa anahtarı değiştirin.
@@ -216,4 +216,4 @@ python demo.py      # try it with sample data, no server needed
 python panel.py     # real use: http://127.0.0.1:8787
 ```
 
-Requires Python 3.9+ locally; the target server needs `ufw`, `iptables` and a Debian/Ubuntu-style `/var/log/auth.log`. Licensed under MIT. Provided as is, without warranty; use only on servers you own or are authorized to manage.
+Requires Python 3.9+ locally; the target server needs `ufw`, `iptables`, and either `/var/log/auth.log` (including rotated `.1` / `.gz` archives) or `systemd-journald` (`journalctl`). Licensed under MIT. Provided as is, without warranty; use only on servers you own or are authorized to manage.
