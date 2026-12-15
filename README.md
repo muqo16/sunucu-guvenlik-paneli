@@ -2,6 +2,7 @@
 
 **Linux sunucunuzun SSH girişlerini, kaba kuvvet saldırılarını ve güvenlik duvarını kendi bilgisayarınızda denetleyen; şüpheli IP'leri sıra hatası yapmadan engelleyip engelin gerçekten çalıştığını doğrulayan, yerel çalışan bir güvenlik paneli.**
 
+![Sürüm: v1.1.0](https://img.shields.io/badge/s%C3%BCr%C3%BCm-v1.1.0-orange.svg)
 ![Lisans: MIT](https://img.shields.io/badge/lisans-MIT-green.svg)
 ![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)
 ![Sunucuya kurulum gerekmez](https://img.shields.io/badge/sunucuya-kurulum%20gerekmez-brightgreen.svg)
@@ -27,6 +28,7 @@ Bu araç **sunucunuza hiçbir şey kurmaz**. Bilgisayarınızda küçük bir web
 - [Güvenlik tasarımı](#güvenlik-tasarımı)
 - [Sınırlamalar](#sınırlamalar)
 - [Testler](#testler)
+- [Sürüm notları](#sürüm-notları)
 - [Sorumluluk reddi](#sorumluluk-reddi)
 - [Lisans](#lisans)
 - [English summary](#english-summary)
@@ -185,9 +187,21 @@ Gerçek bir sunucu gerekmez:
 python tests/run_all.py
 ```
 
-- `test_auth.py`: log ayrıştırma, tarih filtresi, yıl dönümü, çift sayım, anahtar sınıflandırma
+- `test_auth.py`: log ayrıştırma, tarih filtresi, yıl dönümü, çift sayım, anahtar sınıflandırma, `auth.log.*.gz` arşiv okuma ve `journalctl` yedeği
 - `test_duvar.py`: ufw/iptables ayrıştırma, IPv4+IPv6 sıra mantığı, engel betiği (sahte ufw ile), bağlantı kesme, enjeksiyon koruması *(bash gerektirir; yoksa betik testleri atlanır)*
 - `test_demo.py`: demo verisiyle uçtan uca akış ve HTTP güvenlik katmanı
+
+## Sürüm notları
+
+### v1.1.0
+- **Döndürülmüş ve sıkıştırılmış `auth.log` desteği:** `/var/log/auth.log` ve `auth.log.1` yanında logrotate ile sıkıştırılmış `auth.log.*.gz` arşivleri de eskiden yeniye (`auth.log.10.gz` → `auth.log.2.gz`) açılarak taranır; birkaç gün önceki kaba kuvvet denemeleri ve girişler artık kaybolmaz.
+- **`journald` (`journalctl`) desteği:** `rsyslog` kurulu olmayan minimal Debian/Ubuntu sunucularında `/var/log/auth.log` dosyası yoksa panel otomatik olarak `journalctl -u ssh -u sshd -o short-iso` çıktısını okur (`auth.log` varsa çift sayım olmaması için `journalctl` çalıştırılmaz).
+- **OpenSSH 9.8+ uyumluluğu:** Yeni sürümlerdeki `sshd-session[...]` kayıt biçimi tanınır.
+- **Kayıt kaynağı göstergesi:** Rapor üst bilgisinde ve TXT/MD dışa aktarmalarında kayıtların nereden okunduğu (`auth.log`, `auth.log + arşiv` veya `journald`) açıkça gösterilir.
+- **Testler:** `auth.log.*.gz` sıralı okuma, `journalctl` yedeği ve `sshd-session` senaryoları `tests/test_auth.py` içine eklendi.
+
+### v1.0.0
+- İlk sürüm: yerel web paneli, salt okunur SSH güvenlik taraması, anahtar/IP sınıflandırması, sıra-güvenli `ufw` + çekirdek doğrulamalı IPv4/IPv6 engelleme, açık bağlantı kesme, TXT/MD dışa aktarma ve demo modu.
 
 ## Sorumluluk reddi
 
